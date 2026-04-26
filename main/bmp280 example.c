@@ -146,7 +146,6 @@ void app_main(void)
 
     uint8_t cmd[2];
     uint8_t buff[24];
-    bmp280_NVS_t bmp280_NVS;
     bmp280_data_t bmp280_data;
 
     //Send a soft reset command to the device
@@ -161,44 +160,28 @@ void app_main(void)
     //When the sensor is still loading the data wait, else go on.
     // Done by checking the bit 0 (LSB) of register 0xF3 ("im_update")
     do{
-        printf("still waiting for NVS. \n");
-        vTaskDelay(pdMS_TO_TICKS(100));
+        ESP_LOGI("BMP280","Waiting for NVS calibration data");
+        vTaskDelay(pdMS_TO_TICKS(10));
         i2c_master_transmit_receive(dev_handle,cmd,1,buff,1,100);
     }
-    while((buff[0] & 0b00000001) != 0); // 
+    while((buff[0] & 0b00000001) != 0);
 
     //Set the beginning of NVS, read it all (24 bytes)
     cmd[0]=0x88;
     i2c_master_transmit_receive(dev_handle,cmd,1,buff,24,100);
 
-    bmp280_NVS.dig_T1 = (uint16_t)((buff[1] << 8) | buff[0]);
-    bmp280_NVS.dig_T2 = (int16_t)((buff[3] << 8)  | buff[2]);
-    bmp280_NVS.dig_T3 = (int16_t)((buff[5] << 8)  | buff[4]);
-    bmp280_NVS.dig_P1 = (uint16_t)((buff[7] << 8) | buff[6]);
-    bmp280_NVS.dig_P2 = (int16_t)((buff[9] << 8)  | buff[8]);
-    bmp280_NVS.dig_P3 = (int16_t)((buff[11] << 8) | buff[10]);
-    bmp280_NVS.dig_P4 = (int16_t)((buff[13] << 8) | buff[12]);
-    bmp280_NVS.dig_P5 = (int16_t)((buff[15] << 8) | buff[14]);
-    bmp280_NVS.dig_P6 = (int16_t)((buff[17] << 8) | buff[16]);
-    bmp280_NVS.dig_P7 = (int16_t)((buff[19] << 8) | buff[18]);
-    bmp280_NVS.dig_P8 = (int16_t)((buff[21] << 8) | buff[20]);
-    bmp280_NVS.dig_P9 = (int16_t)((buff[23] << 8) | buff[22]);
-
-    memcpy(&bmp280_data.bmp280_NVS,&bmp280_NVS,sizeof(bmp280_NVS));
-
-    ESP_LOGI("BMP280","NVS data:");
-    ESP_LOGI("BMP280","     dig_T1: %u", bmp280_data.bmp280_NVS.dig_T1);
-    ESP_LOGI("BMP280","     dig_T2: %d", bmp280_data.bmp280_NVS.dig_T2);
-    ESP_LOGI("BMP280","     dig_T3: %d", bmp280_data.bmp280_NVS.dig_T3);
-    ESP_LOGI("BMP280","     dig_P1: %u", bmp280_data.bmp280_NVS.dig_P1);
-    ESP_LOGI("BMP280","     dig_P2: %d", bmp280_data.bmp280_NVS.dig_P2);
-    ESP_LOGI("BMP280","     dig_P3: %d", bmp280_data.bmp280_NVS.dig_P3);
-    ESP_LOGI("BMP280","     dig_P4: %d", bmp280_data.bmp280_NVS.dig_P4);
-    ESP_LOGI("BMP280","     dig_P5: %d", bmp280_data.bmp280_NVS.dig_P5);
-    ESP_LOGI("BMP280","     dig_P6: %d", bmp280_data.bmp280_NVS.dig_P6);
-    ESP_LOGI("BMP280","     dig_P7: %d", bmp280_data.bmp280_NVS.dig_P7);
-    ESP_LOGI("BMP280","     dig_P8: %d", bmp280_data.bmp280_NVS.dig_P8);
-    ESP_LOGI("BMP280","     dig_P9: %d", bmp280_data.bmp280_NVS.dig_P9);
+    bmp280_data.bmp280_NVS.dig_T1 = (uint16_t)((buff[1] << 8) | buff[0]);
+    bmp280_data.bmp280_NVS.dig_T2 = (int16_t)((buff[3] << 8)  | buff[2]);
+    bmp280_data.bmp280_NVS.dig_T3 = (int16_t)((buff[5] << 8)  | buff[4]);
+    bmp280_data.bmp280_NVS.dig_P1 = (uint16_t)((buff[7] << 8) | buff[6]);
+    bmp280_data.bmp280_NVS.dig_P2 = (int16_t)((buff[9] << 8)  | buff[8]);
+    bmp280_data.bmp280_NVS.dig_P3 = (int16_t)((buff[11] << 8) | buff[10]);
+    bmp280_data.bmp280_NVS.dig_P4 = (int16_t)((buff[13] << 8) | buff[12]);
+    bmp280_data.bmp280_NVS.dig_P5 = (int16_t)((buff[15] << 8) | buff[14]);
+    bmp280_data.bmp280_NVS.dig_P6 = (int16_t)((buff[17] << 8) | buff[16]);
+    bmp280_data.bmp280_NVS.dig_P7 = (int16_t)((buff[19] << 8) | buff[18]);
+    bmp280_data.bmp280_NVS.dig_P8 = (int16_t)((buff[21] << 8) | buff[20]);
+    bmp280_data.bmp280_NVS.dig_P9 = (int16_t)((buff[23] << 8) | buff[22]);
 
     //Read chip ID
     cmd[0] = 0xD0;  
@@ -231,6 +214,7 @@ void app_main(void)
     //check if the sensor is still completing the first reading
     cmd[0] = 0xF3;
     do{
+        vTaskDelay(pdMS_TO_TICKS(10));
         i2c_master_transmit_receive(dev_handle,cmd,1,buff,1,100);
     }while((buff[0] & 0b00001000) != 0);   //If true the device it's still reading (bit "measuring"), so wait and check again
 

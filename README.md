@@ -16,8 +16,13 @@ This example demonstrates basic usage of BMP280 with the new I2C driver by setti
 
 By default pin 23 is used for SDA and pin 22 for SCL, you can change these by modifying line 10 and 11 in "bmp280 example.c".
 
-There's no need to add an external pull-up resistors for SDA/SCL pin, because the driver will enable the internal pull-up resistors.
+There's no need to add external pull-up resistors for SDA/SCL pin, because the driver will enable the internal pull-up resistors.
 In case of random readings try adding pull up resistor with a value between 1K and 10K ohms. 
+## Note
+
+It's not possible to write multiple registers in a single transaction, according to the BMP280 datasheet (section 5.2.1). Each register must be written individually, there is no auto-increment during write operations.
+
+However, you can read multiple registers in a single operation, in read mode the device automatically increments the register address after each byte read.
 
 ## Example Output
 
