@@ -1,51 +1,56 @@
 | Supported Targets | ESP32 | ESP32-C2 | ESP32-C3 | ESP32-C5 | ESP32-C6 | ESP32-C61 | ESP32-H2 | ESP32-H21 | ESP32-P4 | ESP32-S2 | ESP32-S3 |
 | ----------------- | ----- | -------- | -------- | -------- | -------- | --------- | -------- | --------- | -------- | -------- | -------- |
 
-# Basic I2C Master Example
-
-(See the README.md file in the upper level 'examples' directory for more information about examples.)
+# Basic BMP280 I2C Example
 
 ## Overview
 
-This example demonstrates basic usage of I2C driver by reading and writing from a I2C connected sensor:
+This example demonstrates basic usage of BMP280 with the new I2C driver by setting up and reading from the sensor. 
 
-If you have a new I2C application to go (for example, read the temperature data from external sensor with I2C interface), try this as a basic template, then add your own code.
+## Hardware Required
 
-## How to use example
-
-### Hardware Required
-
-To run this example, you should have an Espressif development board based on a chip listed in supported targets as well as a MPU9250. MPU9250 is a inertial measurement unit, which contains a accelerometer, gyroscope as well as a magnetometer, for more information about it, you can read the [datasheet of the MPU9250 sensor](https://invensense.tdk.com/wp-content/uploads/2015/02/PS-MPU-9250A-01-v1.1.pdf).
+* ESP32
+* BMP280
 
 #### Pin Assignment
 
-**Note:** The following pin assignments are used by default, you can change these in the `menuconfig` .
+By default pin 23 is used for SDA and pin 22 for SCL, you can change these by modifying line 10 and 11 in "bmp280 example.c".
 
-|                  | SDA             | SCL           |
-| ---------------- | -------------- | -------------- |
-| ESP I2C Master   | I2C_MASTER_SDA | I2C_MASTER_SCL |
-| MPU9250 Sensor   | SDA            | SCL            |
-
-For the actual default value of `I2C_MASTER_SDA` and `I2C_MASTER_SCL` see `Example Configuration` in `menuconfig`.
-
-**Note:** There's no need to add an external pull-up resistors for SDA/SCL pin, because the driver will enable the internal pull-up resistors.
-
-### Build and Flash
-
-Enter `idf.py -p PORT flash monitor` to build, flash and monitor the project.
-
-(To exit the serial monitor, type ``Ctrl-]``.)
-
-See the [Getting Started Guide](https://docs.espressif.com/projects/esp-idf/en/latest/get-started/index.html) for full steps to configure and use ESP-IDF to build projects.
+There's no need to add an external pull-up resistors for SDA/SCL pin, because the driver will enable the internal pull-up resistors.
+In case of random readings try adding pull up resistor with a value between 1K and 10K ohms. 
 
 ## Example Output
 
 ```bash
-I (328) example: I2C initialized successfully
-I (338) example: WHO_AM_I = 71
-I (338) example: I2C de-initialized successfully
+I (289) main_task: Started on CPU0
+I (299) main_task: Calling app_main()
+I (299) BMP280: BMP280 successfully probed at address 0x77
+I (299) BMP280: BMP280 initialized successfully
+still waiting for NVS. 
+I (899) BMP280: NVS data:
+I (899) BMP280:      dig_T1: 27687
+I (899) BMP280:      dig_T2: 26101
+I (899) BMP280:      dig_T3: 50
+I (899) BMP280:      dig_P1: 38999
+I (899) BMP280:      dig_P2: -10397
+I (909) BMP280:      dig_P3: 3024
+I (909) BMP280:      dig_P4: 8011
+I (909) BMP280:      dig_P5: -185
+I (909) BMP280:      dig_P6: -7
+I (919) BMP280:      dig_P7: 15500
+I (919) BMP280:      dig_P8: -14600
+I (919) BMP280:      dig_P9: 6000
+I (929) BMP280: Chip ID: 0x58
+I (969) BMP280: Pressure, Temperature:   98950.78 Pa,    20.95 °C. Rolling avg P: 6184.42 Pa
+I (2969) BMP280: Pressure, Temperature:   98952.16 Pa,    20.95 °C. Rolling avg P: 12368.93 Pa
+I (4969) BMP280: Pressure, Temperature:   98953.54 Pa,    20.96 °C. Rolling avg P: 18553.53 Pa
+
+...
+
+I (46969) BMP280: Pressure, Temperature:   98963.71 Pa,    20.98 °C. Rolling avg P: 98962.55 Pa
+I (48969) BMP280: Pressure, Temperature:   98963.39 Pa,    20.98 °C. Rolling avg P: 98962.80 Pa
+I (50969) BMP280: Pressure, Temperature:   98963.07 Pa,    20.98 °C. Rolling avg P: 98962.98 Pa
+I (52969) BMP280: Pressure, Temperature:   98962.75 Pa,    20.98 °C. Rolling avg P: 98963.11 Pa
 ```
 
-## Troubleshooting
-
-(For any technical queries, please open an [issue](https://github.com/espressif/esp-idf/issues) on GitHub. We will get back to you as soon as possible.)
+The last variable printed is a rolling average having a depth of 16 samples. it takes around 30s (16 samples) to fill the queue with all the values and get a proper reading.
